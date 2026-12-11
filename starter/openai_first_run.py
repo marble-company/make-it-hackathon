@@ -9,8 +9,10 @@ import base64
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import time
+import webbrowser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -23,23 +25,25 @@ IMAGE = (
 )
 
 
-def run(case, live):
+def run(case, live, watch):
     def docker(*args):
         return subprocess.check_output(["docker", *args], timeout=300)
 
+    token = secrets.token_hex(24)
+    # --watch publishes the desktop on a free loopback port for Cua's viewer; otherwise no network at all.
+    net = ["-p", "127.0.0.1::3211", "-e", "CUA_ENV_QUIC_PORT=0"] if watch else ["--network", "none"]
     box = (
         docker(
             "run",
             "-d",
             "--rm",
-            "--network",
-            "none",
+            *net,
             "-e",
             "CUA_RESOLUTION=1200x750",
             "-e",
             "CUA_TELEMETRY=0",
             "-e",
-            "CUA_ENV_TOKEN=" + secrets.token_hex(24),
+            "CUA_ENV_TOKEN=" + token,
             IMAGE,
         )
         .decode()
@@ -95,6 +99,24 @@ def run(case, live):
             time.sleep(1)
         else:
             raise RuntimeError("Practice desk did not open")
+        if watch:
+            cua_cli = shutil.which("cua") or str(Path.home() / ".local/bin/cua")
+            address = docker("port", box, "3211/tcp").decode().split()[0]
+            env = {**os.environ, "CUA_TELEMETRY": "0"}
+            subprocess.run(
+                [cua_cli, "do", "switch", "url", "http://" + address, "--token", token, "--as", "practice-" + box[:12]],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                env=env,
+            )
+            # The desktop serves Cua's HTML5 viewer itself; `cua sb view` mints a watch-only link to it.
+            link = subprocess.check_output(
+                [cua_cli, "sb", "view", "practice-" + box[:12], "--view-only", "--no-open"], env=env, text=True
+            )
+            url = next(w for w in link.split() if w.startswith("http"))
+            webbrowser.open(url)
+            print("Live view:", url)
+            input("Press Enter to start once the desktop shows in your browser. ")
         consulted = False
 
         def observe():
@@ -169,9 +191,12 @@ if __name__ == "__main__":
     cli.add_argument(
         "--live", action="store_true", help="Send synthetic screenshots and your answers to OpenAI"
     )
+    cli.add_argument(
+        "--watch", action="store_true", help="Show the desktop live in Cua's viewer (needs Cua Spaces installed)"
+    )
     args = cli.parse_args()
     if args.live and not os.getenv("OPENAI_API_KEY"):
         cli.error("--live requires OPENAI_API_KEY; omit it for the keyless replay")
     cases = json.loads((ROOT / "app/purchase/cases.json").read_text())
     print(f"Starting local practice desktop for {args.case}...", flush=True)
-    run(next(c for c in cases if c["id"] == args.case), args.live)
+    run(next(c for c in cases if c["id"] == args.case), args.live, args.watch)

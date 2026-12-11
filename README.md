@@ -18,21 +18,46 @@ At Marble, we build our desktop app with [Electron](https://www.electronjs.org/d
 
 ## Try the CLI
 
-Want to see an agent move the mouse before building your own? This repo ships a separate [Python starter](starter/openai_first_run.py) using **Cua and the OpenAI Agents SDK**. The default run replays a synthetic purchase request on a disposable desktop with no API key.
-
-**Prerequisites:** Install [uv](https://docs.astral.sh/uv/) and start Docker. The desktop image is **4.7 GB**, so pull it before the event if you plan to use this example:
-
-```sh
-docker pull ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01
-```
+Two ways to run it. Install [uv](https://docs.astral.sh/uv/) first, then:
 
 ```sh
 git clone https://github.com/marble-company/make-it-hackathon.git
 cd make-it-hackathon
-uv run starter/openai_first_run.py
 ```
 
-Look for the receipt: **P-104 → Vendor review**. To play the employee yourself, set `OPENAI_API_KEY` and add `--live`. The agent checks the desk and asks what to do. Answer in the terminal or press Enter to stop. Live mode sends the practice desktop’s screenshots and your answers to OpenAI, so use only fictional information.
+**1. The invoice desk in your browser** (needs Chrome):
+
+```sh
+uv run starter/first_run.py
+```
+
+It opens [the desk](app/index.html), reads a reply, and pauses before making a change. Press Enter to close. What happens next is yours to design.
+
+**2. An agent on a disposable desktop** ([Cua + OpenAI Agents SDK starter](starter/openai_first_run.py)). You play the employee: the agent checks a synthetic purchase request on screen and asks you which queue to use and why.
+
+1. Start Docker and pull the desktop image (**4.7 GB**, do it before the event):
+
+   ```sh
+   docker pull ghcr.io/trycua/linux@sha256:a54f40c5d5153d7d93b401081282d0aadc143bfb4352ea4efe65a3b135a0ae01
+   ```
+
+2. To watch the desktop live, install [Cua Spaces](https://cua.ai/download) once (no sign-in needed):
+
+   ```sh
+   curl -fsSL https://cua.ai/install.sh | sh -s -- --only spaces --no-onboarding
+   ```
+
+3. Set your OpenAI key and run:
+
+   ```sh
+   export OPENAI_API_KEY=sk-...
+   uv run starter/openai_first_run.py --live --watch
+   ```
+
+4. A browser tab opens with the desktop (watch-only). Once you see the purchase desk, press **Enter** in the terminal.
+5. Answer the agent's question in the terminal, with a reason, or press Enter to stop. Watch it click in the tab; it ends by printing the receipt, for example `P-104 → Budget review`.
+
+Skip `--watch` (and step 2) to run without a viewer: the desktop then has no network at all. With `--watch` it gets a port on your machine only (127.0.0.1). Live mode sends the practice desktop’s screenshots and your answers to OpenAI, so use only fictional information.
 
 ## One example to get started: invoice follow-up
 
