@@ -55,7 +55,7 @@ It opens [the desk](app/index.html), reads a reply, and pauses before making a c
    ```
 
 4. A browser tab opens with the desktop (watch-only). Once you see the purchase desk, press **Enter** in the terminal.
-5. Answer the agent's question in the terminal, with a reason, or press Enter to stop. Watch it click in the tab; it ends by printing the receipt, for example `P-104 → Budget review`.
+5. Answer the agent's question in the terminal, with a reason, or press Enter to stop. Watch it click in the tab. It prints the receipt, for example `P-104 → Budget review`, and keeps the desktop open until you press **Enter** again.
 
 Skip `--watch` (and step 2) to run without a viewer: the desktop then has no network at all. With `--watch` it gets a port on your machine only (127.0.0.1). Live mode sends the practice desktop’s screenshots and your answers to OpenAI, so use only fictional information.
 
