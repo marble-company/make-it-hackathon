@@ -181,6 +181,8 @@ def run(case, live, watch):
             if trace["expected_receipt"] not in title():
                 raise RuntimeError("Missing replay receipt: " + title())
         print("Desktop:", title())
+        if watch:
+            input("Press Enter to close the desktop. ")
     finally:
         docker("stop", box)  # Only the disposable container created by this invocation.
 
